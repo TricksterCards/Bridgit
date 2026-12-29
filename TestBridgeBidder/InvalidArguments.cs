@@ -32,10 +32,10 @@ namespace TestBridgeBidder
         [TestMethod]
         [DataRow(null, "NS", "")]
         [DataRow("N:872.KQJ95.AK.952 - - -", null, "")]
-        [ExpectedException(typeof(ArgumentNullException))]
         public void TestNullParams(string deal, string vulnerable, string auction)
         {
-            var suggestion = BridgeBidder.SuggestBid(deal, vulnerable, auction);  
+            Assert.ThrowsExactly<ArgumentNullException>(
+                () => BridgeBidder.SuggestBid(deal, vulnerable, auction));
         }
 
 
@@ -50,10 +50,10 @@ namespace TestBridgeBidder
         [DataRow("N:872.KQJ95.AK.952 - 953.T42.QJ4.AQ73 -", "NS", "1H 8D", DisplayName = "Invalid bid of eight diamonds.")]
         [DataRow("N:872.KQJ95.AK.952 - 953.T42.QJ4.AQ73 -", "NS", "1H Joker", DisplayName = "Invalid call type.")]
 
-        [ExpectedException(typeof(FormatException))]
         public void TestInvalidParams(string deal, string vulnerable, string auction)
         {
-            var suggestion = BridgeBidder.SuggestBid(deal, vulnerable, auction);  
+            Assert.ThrowsExactly<FormatException>(
+                () => BridgeBidder.SuggestBid(deal, vulnerable, auction));
         }
 
         [TestMethod]
@@ -62,18 +62,18 @@ namespace TestBridgeBidder
         [DataRow("N:872.KQJ95.AK.952 - 953.T42.QJ4.AQ73 -", "NS", "1H Pass 2H Pass Pass Pass Pass", DisplayName = "Too may passes")]
         [DataRow("N:872.KQJ95.AK.952 - 953.T42.QJ4.AQ73 -", "NS", "1H Pass XX", DisplayName = "Can't redouble if not doubled")]
         [DataRow("N:872.KQJ95.AK.952 - 953.T42.QJ4.AQ73 -", "NS", "1H 7NT X XX Pass", DisplayName = "7NT XX ends auction")]
-        [ExpectedException(typeof(AuctionException))]
         public void TestInvalidAuction(string deal, string vulnerable, string auction)
         {
-            var suggestion = BridgeBidder.SuggestBid(deal, vulnerable, auction);  
+            Assert.ThrowsExactly<AuctionException>(
+                () => BridgeBidder.SuggestBid(deal, vulnerable, auction));
         }
 
         [TestMethod]
         [DataRow("N:872.KQJ95.AK.952 - 953.T42.QJ4.AQ73 -", "NS", "1H", DisplayName = "Can't suggest bid if hand not specified.")]
-        [ExpectedException(typeof(AuctionException))]
         public void TestNoHandNoSuggestion(string deal, string vulnerable, string auction)
         {
-            var suggestion = BridgeBidder.SuggestBid(deal, vulnerable, auction);  
+            Assert.ThrowsExactly<AuctionException>(
+                () => BridgeBidder.SuggestBid(deal, vulnerable, auction));
         }
 
     }
