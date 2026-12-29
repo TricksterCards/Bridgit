@@ -28,74 +28,65 @@ public class Program
       //  DoGameHack();
 
         var rootCommand = new RootCommand("Bridge bidding command line tool.");
-        rootCommand.SetHandler(() =>
-        {
-            InterractiveApp.Show();
-
-        });
+        rootCommand.SetAction(_ => InterractiveApp.Show());
 
         //var fileOption = new Option<FileInfo?>(
         //    name: "--file",
         //    description: "The file to read for bidding.");
 
-        var dealOption = new Option<Game>(
-            name: "--deal",
-            description: "Full deal in PBN format.",
-            parseArgument: result =>
-            {
-                return Game.Parse(result.Tokens.Single().ToString(), "None");
-            });
+        var dealOption = new Option<Game>("--deal")
+        {
+            Description = "Full deal in PBN format.",
+            CustomParser = result => Game.Parse(result.Tokens.Single().ToString(), "None")
+        };
 
-        var vulnerableOption = new Option<Vulnerable>(
-            name: "--vulnerable",
-            description: "Vulnerability.  If not specified then None.",
-            getDefaultValue: () => Vulnerable.None);
+        var vulnerableOption = new Option<Vulnerable>("--vulnerable")
+        {
+            Description = "Vulnerability.  If not specified then None.",
+            DefaultValueFactory = _ => Vulnerable.None
+        };
 
         var bidCommand = new Command("bid", "Bid the full auction for the specified deal or file.");
         bidCommand.Add(dealOption);
         bidCommand.Add(vulnerableOption);
+        bidCommand.SetAction(parseResult =>
+        {
+            var game = parseResult.GetRequiredValue(dealOption);
+            game.Vulnerable = parseResult.GetValue(vulnerableOption);
+            InterractiveApp.BidDeal(game);
+        });
+        rootCommand.Add(bidCommand);
 
+        var eventOption = new Option<string>("--event")
+        {
+            Description = "Event name to add to PBN output",
+            DefaultValueFactory = _ => "New tests"
+        };
 
-        bidCommand.SetHandler((game, vulnerable) =>
-            {
-                game.Vulnerable = vulnerable;
-                InterractiveApp.BidDeal(game);
-            },
-            dealOption, vulnerableOption);
-
-
-        rootCommand.AddCommand(bidCommand);
-
-        var eventOption = new Option<string>(
-            name: "--event",
-            description: "Event name to add to PBN output",
-            getDefaultValue: () => "New tests"
-        );
-
-        var seatOption = new Option<int>(
-            name: "--seat",
-            description: "Seat for tests",
-            getDefaultValue: () => 1
-        );
+        var seatOption = new Option<int>("--seat")
+        {
+            Description = "Seat for tests",
+            DefaultValueFactory = _ => 1
+        };
 
         var makeTestsCommand = new Command("maketests", "Create new test cases")
-            {
-                eventOption,
-                seatOption
-            };
-
-        makeTestsCommand.SetHandler((eventName, seat) => 
-            { 
-                var tg = new TestGenerator(eventName, seat, Call.Pass, Bid._1C, Bid._1D, Bid._1H, Bid._1S, Bid._1NT,
-                   Bid._2C, Bid._2D, Bid._2H, Bid._2S, Bid._2NT);
-                tg.GenerateTests(20);
-                Console.WriteLine(tg.ToString());
-            },
+        {
             eventOption,
-            seatOption);    
-        rootCommand.AddCommand(makeTestsCommand);
+            seatOption
+        };
 
-        return await rootCommand.InvokeAsync(args);
+        makeTestsCommand.SetAction(parseResult =>
+        {
+            var eventName = parseResult.GetRequiredValue(eventOption);
+            var seat = parseResult.GetValue(seatOption);
+            var tg = new TestGenerator(eventName, seat, Call.Pass, Bid._1C, Bid._1D, Bid._1H, Bid._1S, Bid._1NT,
+                Bid._2C, Bid._2D, Bid._2H, Bid._2S, Bid._2NT);
+            tg.GenerateTests(20);
+            Console.WriteLine(tg.ToString());
+        });
+        rootCommand.Add(makeTestsCommand);
+
+        return await rootCommand.Parse(args).InvokeAsync();
             //new string[] { "maketests", "--event", "Open", "--seat", "1" });
             //new string[] {"--poop", "N:K43.QJ3.AK32.Q85 QJT9.K98.JT9.AJ4 765.752.654.T932 A82.AT64.Q87.K76"});
 
